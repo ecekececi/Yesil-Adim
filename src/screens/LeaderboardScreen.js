@@ -1,17 +1,18 @@
-// ─────────────────────────────────────────────────────────────
-//  src/screens/LeaderboardScreen.js
-//  Sıralama ekranı — yüksekten düşüğe puan + aylık kazanan
-// ─────────────────────────────────────────────────────────────
-
-import { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react'; // EKSİK OLAN BUYDU
 import {
   ActivityIndicator,
   FlatList,
-  RefreshControl, SafeAreaView,
+  Platform,
+  RefreshControl,
+  SafeAreaView, // Sığdırma için eklendi
+  StatusBar // Sığdırma için eklendi
+  ,
   StyleSheet,
   Text,
   View
 } from 'react-native';
+
+// Diğer importlar...
 import { useAuth } from '../hooks/useAuth';
 import { getLeaderboard, getMonthlyWinner } from '../utils/database';
 
@@ -66,11 +67,10 @@ function LeaderRow({ item, isCurrentUser }) {
 
 export default function LeaderboardScreen() {
   const { user } = useAuth();
-  const [data,           setData]           = useState([]);
-  const [monthlyWinner,  setMonthlyWinner]  = useState(null);
-  const [loading,        setLoading]        = useState(true);
-  const [refreshing,     setRefreshing]     = useState(false);
-  const [activeTab,      setActiveTab]      = useState('all'); // 'all' | 'monthly'
+  const [data, setData] = useState([]);
+  const [monthlyWinner, setMonthlyWinner] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -88,7 +88,7 @@ export default function LeaderboardScreen() {
     }
   }, []);
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => { load(); }, [load]);
 
   const onRefresh = () => { setRefreshing(true); load(); };
 
@@ -109,7 +109,6 @@ export default function LeaderboardScreen() {
 
   return (
     <SafeAreaView style={styles.safe}>
-
       {/* ── Aylık Kazanan Kartı ─────────────────────────── */}
       {monthlyWinner && (
         <View style={styles.winnerCard}>
@@ -129,12 +128,12 @@ export default function LeaderboardScreen() {
         </View>
       )}
 
-      {/* ── Kendi sıraman ──────────────────────────────── */}
+      {/* ── Kendi Sıralaman ──────────────────────────────── */}
       {myRank && (
         <View style={styles.myRankBanner}>
           <Text style={styles.myRankText}>
-            📍 Sıralaман: <Text style={{ fontWeight: '800' }}>#{myRank.rank}</Text>
-            {'  '}|{'  '}
+            📍 Sıralaman: <Text style={{ fontWeight: '800' }}>#{myRank.rank}</Text>
+            {'   '}|{'   '}
             Puan: <Text style={{ fontWeight: '800' }}>{(myRank.totalScore || 0).toLocaleString('tr-TR')}</Text>
           </Text>
         </View>
@@ -142,7 +141,7 @@ export default function LeaderboardScreen() {
 
       {/* ── Liste ──────────────────────────────────────── */}
       <FlatList
-        data={data}
+        data={[...data].sort((a, b) => (b.totalScore || 0) - (a.totalScore || 0))}
         keyExtractor={(item) => item.uid}
         renderItem={({ item }) => (
           <LeaderRow item={item} isCurrentUser={item.uid === user?.uid} />
@@ -168,11 +167,15 @@ export default function LeaderboardScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe:    { flex: 1, backgroundColor: C.bg },
+  safe: { 
+    flex: 1, 
+    backgroundColor: C.bg,
+    // Android'deki yukarı kayma problemini çözen kritik satır:
+    paddingTop: Platform.OS === 'android' ? StatusBar.currentHeight : 0 
+  },
   centered:{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
   loadingText: { color: C.textGray, marginTop: 12 },
 
-  // Aylık kazanan
   winnerCard: {
     backgroundColor: '#1B5E20', margin: 12, borderRadius: 16, padding: 16,
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
@@ -189,18 +192,15 @@ const styles = StyleSheet.create({
     textAlign: 'center', color: '#A5D6A7', fontSize: 11, fontWeight: '700',
   },
 
-  // Kendi sıralaması
   myRankBanner: {
     backgroundColor: '#E3F2FD', marginHorizontal: 12, marginBottom: 4,
     borderRadius: 10, padding: 10, borderWidth: 1, borderColor: '#BBDEFB',
   },
   myRankText: { fontSize: 13, color: C.primary, textAlign: 'center' },
 
-  // Liste
   listContent: { paddingHorizontal: 12, paddingBottom: 24 },
   listHeader:  { fontSize: 13, fontWeight: '700', color: C.textGray, paddingVertical: 10, letterSpacing: 0.5 },
 
-  // Satır
   row: {
     backgroundColor: C.white, borderRadius: 12, padding: 12,
     flexDirection: 'row', alignItems: 'center', marginBottom: 8,

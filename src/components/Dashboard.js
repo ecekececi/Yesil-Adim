@@ -248,7 +248,7 @@ export default function Dashboard() {
         {/* ── Mod seçimi ──────────────────────────────── */}
         <Text style={[s.sectionLabel, { marginBottom: 8 }]}>AKTİVİTE MODU SEÇİN</Text>
         <View style={s.modeGrid}>
-          {(['walking', 'cycling', 'bus', 'car']).map((m) => (
+          {(['walking', 'cycling', 'bus', 'car'])?.map((m) => (
             <ModeButton key={m} modeKey={m} selectedMode={selectedMode} onSelect={setSelectedMode} />
           ))}
         </View>
@@ -263,25 +263,33 @@ export default function Dashboard() {
         )}
 
         {/* ── Rozetler ────────────────────────────────── */}
-        <Text style={[s.sectionLabel, { marginTop: 20, marginBottom: 8 }]}>ROZETLER</Text>
-        <View style={s.badgeGrid}>
-          {BADGE_DEFINITIONS.map((def) => {
-            const earned = earnedBadges.includes(def.id);
-            return (
-              <View
-                key={def.id}
-                style={[
-                  s.badgePill,
-                  earned
-                    ? { borderColor: def.color, backgroundColor: def.color + '18' }
-                    : { borderColor: C.border, opacity: 0.4 },
-                ]}
-              >
-                <Text style={s.badgePillText}>{def.title}</Text>
-              </View>
-            );
-          })}
-        </View>
+<Text style={[s.sectionLabel, { marginTop: 20, marginBottom: 8 }]}>ROZETLER</Text>
+<View style={s.badgeGrid}>
+  {/* BADGE_DEFINITIONS?.map diyerek listenin boş gelme ihtimaline karşı önlem alıyoruz */}
+  {BADGE_DEFINITIONS?.map((def) => {
+    // earnedBadges?.includes diyerek 'undefined' hatasını engelliyoruz
+    const earned = earnedBadges?.includes(def.id);
+    
+    return (
+      <View
+        key={def.id}
+        style={[
+          s.badgePill,
+          earned
+            ? { borderColor: def.color, backgroundColor: def.color + '18' }
+            : { borderColor: '#ccc', opacity: 0.4 },
+        ]}
+      >
+        <Text style={{ color: earned ? def.color : '#999' }}>
+          {def.emoji} {def.label}
+        </Text>
+      </View>
+    );
+  })}
+</View>
+
+
+        
 
         {/* ── Başlat / Durdur ─────────────────────────── */}
         <TouchableOpacity

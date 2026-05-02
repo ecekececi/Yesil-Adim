@@ -90,7 +90,7 @@ export default function Dashboard() {
   // ✅ KURAL: Tüm hook'lar koşulsuz olarak en üstte çağrılmalı
   // ✅ Hiçbir hook, erken return'den SONRA çağrılmamalı
 
-  //const { user, profile, logout, refreshProfile } = useAuth();
+  const { user, profile, logout, refreshProfile } = useAuth();
 
   const [selectedMode, setSelectedMode] = useState('walking');
   const [pedometerDistKm, setPedometerDistKm] = useState(0);

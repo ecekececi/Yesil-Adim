@@ -27,8 +27,8 @@ export const MODE_CONFIG = {
 
 // ── Günlük / Haftalık Hedefler ────────────────────────────────
 export const GOALS = {
-  dailyCarbonSavedG:   1,    // 500g günlük tasarruf → "Yeşil Kahraman" rozeti
-  weeklyPointsForTree: 5,   // 3500 puan (≈ 500g × 7 gün) → Fidan ödülü
+  dailyCarbonSavedG:   500,    // 500g günlük tasarruf → "Yeşil Kahraman" rozeti
+  weeklyPointsForTree: 3500,   // 3500 puan (≈ 500g × 7 gün) → Fidan ödülü
   dailySteps:          8000,
   dailyDistanceKm:     5,
 };
@@ -42,16 +42,19 @@ export const GOALS = {
  * @returns {number} gram CO₂
  */
 export function calculateEmission(distanceKm, mode) {
-  return distanceKm * (EMISSION_RATES[mode] ?? 0);
+  // Gelen mesafeyi sayıya zorla, geçersizse 0 yap
+  const dist = Number(distanceKm) || 0;
+  const rate = EMISSION_RATES[mode] ?? 0;
+  return dist * rate;
 }
-
 /**
  * Olası otomobil emisyonunu hesaplar (referans)
  * @param {number} distanceKm
  * @returns {number} gram CO₂
  */
 export function calculateCarEmission(distanceKm) {
-  return distanceKm * EMISSION_RATES.car;
+  const dist = Number(distanceKm) || 0;
+  return dist * EMISSION_RATES.car;
 }
 
 /**
@@ -63,7 +66,9 @@ export function calculateCarEmission(distanceKm) {
 export function calculateBlockedEmission(distanceKm, mode) {
   const carEmission = calculateCarEmission(distanceKm);
   const currentEmission = calculateEmission(distanceKm, mode);
-  return Math.max(0, carEmission - currentEmission);
+  // carEmission NaN ise sonuç NaN olur, o yüzden Math.max koruması önemli
+  const diff = carEmission - currentEmission;
+  return isNaN(diff) ? 0 : Math.max(0, diff);
 }
 
 /**
@@ -74,9 +79,10 @@ export function calculateBlockedEmission(distanceKm, mode) {
  */
 export function calculateSavingPercent(distanceKm, mode) {
   const car = calculateCarEmission(distanceKm);
-  if (car === 0) return 0;
+  if (!car || car === 0) return 0; // 0'a bölünme hatasını engeller
   const blocked = calculateBlockedEmission(distanceKm, mode);
-  return Math.round((blocked / car) * 100);
+  const percent = Math.round((blocked / car) * 100);
+  return isNaN(percent) ? 0 : percent;
 }
 
 /**
@@ -94,6 +100,10 @@ export function co2ToPoints(co2Grams) {
  * @param {string} selectedMode  - Kullanıcının seçtiği ulaşım modu
  */
 export function useCarbon(distanceKm = 0, selectedMode = 'walking') {
+  const cleanDistance = Number(distanceKm) || 0;
+  const cleanMode = selectedMode || 'walking';
+
+  
   const [weeklyPoints, setWeeklyPoints]       = useState(0);
   const [todayPoints, setTodayPoints]         = useState(0);
   const [showTreeBadge, setShowTreeBadge]     = useState(false);

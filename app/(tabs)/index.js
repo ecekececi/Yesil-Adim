@@ -3,15 +3,15 @@
 // ─────────────────────────────────────────────────────────────
 
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { NavigationContainer } from '@react-navigation/native';
+
 import { StatusBar } from 'expo-status-bar';
 import React from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
-import { AuthProvider, useAuth } from '../../src/hooks/useAuth';
-import Dashboard from './src/screens/Dashboard';
-import LeaderboardScreen from './src/screens/LeaderboardScreen';
-import LoginScreen from './src/screens/LoginScreen';
+import Dashboard from 'C:/Users/ece/Yesil-Adim/src/components/Dashboard.js';
+import { AuthProvider, useAuth } from 'C:/Users/ece/Yesil-Adim/src/hooks/useAuth.js';
+import LeaderboardScreen from 'C:/Users/ece/Yesil-Adim/src/screens/LeaderboardScreen.js';
+import LoginScreen from 'C:/Users/ece/Yesil-Adim/src/screens/LoginScreen.js';
 
 const Tab = createBottomTabNavigator();
 
@@ -65,9 +65,9 @@ function RootNavigator() {
   }
 
   return (
-    <NavigationContainer>
+    <>
       {user ? <AppTabs /> : <LoginScreen />}
-    </NavigationContainer>
+    </>
   );
 }
 
