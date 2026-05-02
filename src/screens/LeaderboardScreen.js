@@ -3,13 +3,17 @@
 //  Sıralama ekranı — yüksekten düşüğe puan + aylık kazanan
 // ─────────────────────────────────────────────────────────────
 
-import React, { useState, useEffect, useCallback } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
-  View, Text, FlatList, StyleSheet,
-  ActivityIndicator, TouchableOpacity, RefreshControl, SafeAreaView,
+  ActivityIndicator,
+  FlatList,
+  RefreshControl, SafeAreaView,
+  StyleSheet,
+  Text,
+  View
 } from 'react-native';
-import { getLeaderboard, getMonthlyWinner } from '../utils/database';
 import { useAuth } from '../hooks/useAuth';
+import { getLeaderboard, getMonthlyWinner } from '../utils/database';
 
 const C = {
   bg:      '#F0F4F8',

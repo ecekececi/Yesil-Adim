@@ -1,28 +1,26 @@
 // ─────────────────────────────────────────────────────────────
 //  src/hooks/useAuth.js
-//  Firebase Auth context + register/login/logout
 // ─────────────────────────────────────────────────────────────
 
-import React, { createContext, useContext, useState, useEffect } from 'react';
 import {
   createUserWithEmailAndPassword,
+  onAuthStateChanged,
   signInWithEmailAndPassword,
   signOut,
-  onAuthStateChanged,
   updateProfile,
 } from 'firebase/auth';
+import { createContext, useContext, useEffect, useState } from 'react';
 import { auth } from '../config/firebase';
 import { createUserProfile, getUserProfile } from '../utils/database';
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
-  const [user,        setUser]        = useState(null);
-  const [profile,     setProfile]     = useState(null);
-  const [loading,     setLoading]     = useState(true);
-  const [authError,   setAuthError]   = useState(null);
+  const [user,      setUser]      = useState(null);
+  const [profile,   setProfile]   = useState(null);
+  const [loading,   setLoading]   = useState(true);
+  const [authError, setAuthError] = useState(null);
 
-  // Firebase auth durumunu dinle
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (firebaseUser) => {
       if (firebaseUser) {
@@ -38,7 +36,6 @@ export function AuthProvider({ children }) {
     return unsub;
   }, []);
 
-  // Kayıt ol
   async function register(email, password, displayName) {
     setAuthError(null);
     try {
@@ -55,7 +52,6 @@ export function AuthProvider({ children }) {
     }
   }
 
-  // Giriş yap
   async function login(email, password) {
     setAuthError(null);
     try {
@@ -68,12 +64,10 @@ export function AuthProvider({ children }) {
     }
   }
 
-  // Çıkış yap
   async function logout() {
     await signOut(auth);
   }
 
-  // Profili yenile (oturum sonrası)
   async function refreshProfile() {
     if (user) {
       const p = await getUserProfile(user.uid);
@@ -82,20 +76,26 @@ export function AuthProvider({ children }) {
   }
 
   return (
-    <AuthContext.Provider value={{
-      user, profile, loading, authError,
-      register, login, logout, refreshProfile,
-    }}>
+    <AuthContext.Provider
+      value={{ user, profile, loading, authError, register, login, logout, refreshProfile }}
+    >
       {children}
     </AuthContext.Provider>
   );
 }
 
+// ▸ DÜZELTİLDİ: context null ise anlamlı hata fırlat
 export function useAuth() {
-  return useContext(AuthContext);
+  const context = useContext(AuthContext);
+  if (context === null) {
+    throw new Error(
+      'useAuth(), AuthProvider dışında çağrıldı.\n' +
+      'App.js içinde <AuthProvider> ile sarmala.'
+    );
+  }
+  return context;
 }
 
-// Firebase hata kodlarını Türkçeye çevir
 function firebaseErrorMessage(code) {
   const map = {
     'auth/email-already-in-use':   'Bu e-posta zaten kayıtlı.',

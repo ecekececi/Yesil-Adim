@@ -11,10 +11,16 @@
 // ─────────────────────────────────────────────────────────────
 
 import {
-  doc, getDoc, setDoc, updateDoc,
-  collection, addDoc, query, orderBy,
-  limit, getDocs, serverTimestamp,
-  increment, where,
+  addDoc,
+  collection,
+  doc, getDoc,
+  getDocs,
+  increment,
+  limit,
+  orderBy,
+  query,
+  serverTimestamp,
+  setDoc, updateDoc
 } from 'firebase/firestore';
 import { db } from '../config/firebase';
 

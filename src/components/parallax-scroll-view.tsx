@@ -7,10 +7,11 @@ import Animated, {
   useScrollOffset,
 } from 'react-native-reanimated';
 
-import { ThemedView } from '@/components/themed-view';
-import { useColorScheme } from '@/hooks/use-color-scheme';
-import { useThemeColor } from '@/hooks/use-theme-color';
+// @ işaretlerini silip yerine ./ (bu klasörde) veya ../ (üst klasörde) koyuyoruz:
 
+import { useColorScheme } from '../hooks/use-color-scheme'; // Bir üst klasöre çıkıp hooks'a gir
+import { useThemeColor } from '../hooks/use-theme-color'; // Bir üst klasöre çıkıp hooks'a gir
+import { ThemedView } from './themed-view'; // Aynı klasörde olduğu için ./
 const HEADER_HEIGHT = 250;
 
 type Props = PropsWithChildren<{

@@ -1,20 +1,28 @@
 // ─────────────────────────────────────────────────────────────
-//  src/screens/Dashboard.js  — Tam entegreli son versiyon
+//  src/screens/Dashboard.js  — Hook Sırası Düzeltilmiş Versiyon
 // ─────────────────────────────────────────────────────────────
 
-import React, { useState, useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import {
-  View, Text, StyleSheet, TouchableOpacity,
-  ScrollView, Modal, Pressable, SafeAreaView, StatusBar,
   ActivityIndicator,
+  Modal, Pressable, SafeAreaView,
+  ScrollView,
+  StatusBar,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from 'react-native';
-import { useAuth }             from '../hooks/useAuth';
+
+import PedometerCard from '../components/PedometerCard';
 import { useLocationTracking } from '../utils/LocationService';
 import {
-  useCarbon, MODE_CONFIG, GOALS,
-  formatCO2, formatDistance, BADGE_DEFINITIONS,
+  BADGE_DEFINITIONS,
+  GOALS,
+  MODE_CONFIG,
+  formatDistance,
+  useCarbon
 } from '../utils/Tracker';
-import PedometerCard from '../components/PedometerCard';
 
 const C = {
   bg: '#F0F4F8', white: '#FFFFFF', primary: '#2979FF',
@@ -23,7 +31,8 @@ const C = {
   textLight: '#90A4AE', border: '#E0E7EF',
 };
 
-// ── Küçük bileşenler ──────────────────────────────────────────
+// --- Küçük Yardımcı Bileşenler ---
+
 function StatCard({ label, value, unit, color = C.textDark }) {
   return (
     <View style={s.statCard}>
@@ -35,7 +44,7 @@ function StatCard({ label, value, unit, color = C.textDark }) {
 }
 
 function ModeButton({ modeKey, selectedMode, onSelect }) {
-  const cfg    = MODE_CONFIG[modeKey];
+  const cfg = MODE_CONFIG[modeKey];
   const active = selectedMode === modeKey;
   return (
     <TouchableOpacity
@@ -56,7 +65,6 @@ function ProgressBar({ progress, color = C.primary }) {
   );
 }
 
-// ── Rozet Popup ───────────────────────────────────────────────
 function BadgePopup({ badge, onClose }) {
   if (!badge) return null;
   return (
@@ -75,25 +83,33 @@ function BadgePopup({ badge, onClose }) {
   );
 }
 
-// ── Ana Ekran ─────────────────────────────────────────────────
+// --- ANA EKRAN FONKSİYONU ---
+
 export default function Dashboard() {
-  const { user, profile, logout, refreshProfile } = useAuth();
-  const [selectedMode,    setSelectedMode]    = useState('walking');
+
+  // ✅ KURAL: Tüm hook'lar koşulsuz olarak en üstte çağrılmalı
+  // ✅ Hiçbir hook, erken return'den SONRA çağrılmamalı
+
+  //const { user, profile, logout, refreshProfile } = useAuth();
+
+  const [selectedMode, setSelectedMode] = useState('walking');
   const [pedometerDistKm, setPedometerDistKm] = useState(0);
 
-  // GPS
   const {
-    isTracking, totalDistanceKm: gpsDistKm,
-    currentSpeedKmh, startTracking, stopTracking, resetTracking,
+    isTracking,
+    totalDistanceKm: gpsDistKm,
+    currentSpeedKmh,
+    startTracking,
+    stopTracking,
+    resetTracking,
   } = useLocationTracking();
 
-  // Yürüyüşte pedometre, diğerlerinde GPS
   const effectiveDistKm =
     selectedMode === 'walking' && pedometerDistKm > 0 ? pedometerDistKm : gpsDistKm;
 
-  // Karbon + Firebase
+  // ✅ user?.uid — null olsa bile hata vermez
   const {
-    blockedEmissionG, carEmissionG, currentEmissionG, savingPercent,
+    blockedEmissionG, carEmissionG, savingPercent,
     todayCO2Saved, weeklyCO2Saved, totalScore,
     earnedBadges, newBadgePopup, clearBadgePopup,
     commitSession, isSaving,
@@ -117,15 +133,28 @@ export default function Dashboard() {
     setPedometerDistKm(distanceKm);
   }, []);
 
+  // ✅ Erken return — tüm hook'lardan SONRA
+  if (!user) {
+    return (
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: C.bg }}>
+        <ActivityIndicator size="large" color={C.primary} />
+        <Text style={{ marginTop: 10, color: C.textGray }}>Oturum kontrol ediliyor...</Text>
+      </View>
+    );
+  }
+
   return (
     <SafeAreaView style={s.safe}>
       <StatusBar barStyle="dark-content" backgroundColor={C.bg} />
 
-      {/* ── Üst bar ──────────────────────────────────────── */}
       <View style={s.topBar}>
         <View>
-          <Text style={s.greeting}>Merhaba, {profile?.displayName?.split(' ')[0] || 'Gezgin'} 👋</Text>
-          <Text style={s.totalScore}>Toplam: {(totalScore).toLocaleString('tr-TR')} puan</Text>
+          <Text style={s.greeting}>
+            Merhaba, {profile?.displayName?.split(' ')[0] || 'Gezgin'} 👋
+          </Text>
+          <Text style={s.totalScore}>
+            Toplam: {(totalScore).toLocaleString('tr-TR')} puan
+          </Text>
         </View>
         <TouchableOpacity onPress={logout} style={s.logoutBtn}>
           <Text style={s.logoutText}>Çıkış</Text>
@@ -134,7 +163,6 @@ export default function Dashboard() {
 
       <ScrollView style={s.scroll} contentContainerStyle={s.content}>
 
-        {/* ── Üst stat kartı ───────────────────────────── */}
         <View style={s.topCard}>
           <StatCard
             label="Adım"
@@ -156,7 +184,6 @@ export default function Dashboard() {
           />
         </View>
 
-        {/* ── Pedometre (yürüyüşte) ─────────────────────── */}
         <PedometerCard
           isWalking={isTracking && selectedMode === 'walking'}
           userWeightKg={70}
@@ -164,7 +191,6 @@ export default function Dashboard() {
           onStepUpdate={handleStepUpdate}
         />
 
-        {/* ── Günlük hedef ─────────────────────────────── */}
         <View style={s.sectionCard}>
           <View style={s.goalHeader}>
             <Text style={s.sectionLabel}>GÜNLÜK HEDEF</Text>
@@ -179,7 +205,6 @@ export default function Dashboard() {
           )}
         </View>
 
-        {/* ── Haftalık hedef ───────────────────────────── */}
         <View style={s.sectionCard}>
           <View style={s.goalHeader}>
             <Text style={s.sectionLabel}>HAFTALIK HEDEF</Text>
@@ -190,11 +215,12 @@ export default function Dashboard() {
           </View>
           <ProgressBar progress={weeklyProgress} color={C.orange} />
           {weeklyProgress >= 1 && (
-            <Text style={[s.goalReached, { color: C.orange }]}>⚡ Haftalık hedef tamamlandı!</Text>
+            <Text style={[s.goalReached, { color: C.orange }]}>
+              ⚡ Haftalık hedef tamamlandı!
+            </Text>
           )}
         </View>
 
-        {/* ── Karbon analizi ───────────────────────────── */}
         <View style={s.carbonCard}>
           <Text style={s.cardTitle}>🌿 Karbon Analizi</Text>
           <View style={s.carbonRow}>
@@ -210,7 +236,6 @@ export default function Dashboard() {
           <View style={s.savingBadge}>
             <Text style={s.savingText}>%{savingPercent} Tasarruf</Text>
           </View>
-          {/* Karşılaştırma tablosu */}
           <View style={s.table}>
             {[{ mode: 'walking', rate: 0 }, { mode: 'bus', rate: 40 }, { mode: 'car', rate: 150 }]
               .map(({ mode, rate }) => {
@@ -228,7 +253,6 @@ export default function Dashboard() {
           </View>
         </View>
 
-        {/* ── Mod seçimi ───────────────────────────────── */}
         <Text style={[s.sectionLabel, { marginBottom: 8 }]}>AKTİVİTE MODU SEÇİN</Text>
         <View style={s.modeGrid}>
           {(['walking', 'cycling', 'bus', 'car']).map((m) => (
@@ -245,7 +269,6 @@ export default function Dashboard() {
           </View>
         )}
 
-        {/* ── Kazanılan rozetler ───────────────────────── */}
         <Text style={[s.sectionLabel, { marginTop: 20, marginBottom: 8 }]}>ROZETLER</Text>
         <View style={s.badgeGrid}>
           {BADGE_DEFINITIONS.map((def) => {
@@ -253,9 +276,11 @@ export default function Dashboard() {
             return (
               <View
                 key={def.id}
-                style={[s.badgePill, earned
-                  ? { borderColor: def.color, backgroundColor: def.color + '18' }
-                  : { borderColor: C.border, opacity: 0.45 }
+                style={[
+                  s.badgePill,
+                  earned
+                    ? { borderColor: def.color, backgroundColor: def.color + '18' }
+                    : { borderColor: C.border, opacity: 0.45 },
                 ]}
               >
                 <Text style={s.badgePillText}>{def.title}</Text>
@@ -264,7 +289,6 @@ export default function Dashboard() {
           })}
         </View>
 
-        {/* ── Başlat / Durdur ──────────────────────────── */}
         <TouchableOpacity
           style={[s.startBtn, isTracking && { backgroundColor: C.red }]}
           onPress={handleToggle}
@@ -280,15 +304,16 @@ export default function Dashboard() {
         </TouchableOpacity>
 
         {!isTracking && effectiveDistKm > 0 && (
-          <TouchableOpacity style={s.resetBtn}
-            onPress={() => { resetTracking(); setPedometerDistKm(0); }}>
+          <TouchableOpacity
+            style={s.resetBtn}
+            onPress={() => { resetTracking(); setPedometerDistKm(0); }}
+          >
             <Text style={s.resetBtnText}>Sıfırla</Text>
           </TouchableOpacity>
         )}
 
       </ScrollView>
 
-      {/* ── Rozet popup ──────────────────────────────────── */}
       <BadgePopup badge={newBadgePopup} onClose={clearBadgePopup} />
     </SafeAreaView>
   );

@@ -4,8 +4,8 @@
 //  Projeye ekle: /utils/LocationService.js
 // ─────────────────────────────────────────────────────────────
 
-import { useState, useEffect, useRef, useCallback } from 'react';
 import * as Location from 'expo-location';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 /**
  * İki GPS koordinatı arasındaki mesafeyi metre cinsinden hesaplar

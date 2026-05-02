@@ -3,11 +3,14 @@
 //  Giriş & Kayıt ekranı
 // ─────────────────────────────────────────────────────────────
 
-import React, { useState } from 'react';
+import { useState } from 'react';
 import {
-  View, Text, TextInput, TouchableOpacity,
-  StyleSheet, KeyboardAvoidingView, Platform,
-  ActivityIndicator, ScrollView, StatusBar,
+  ActivityIndicator,
+  KeyboardAvoidingView, Platform,
+  ScrollView, StatusBar,
+  StyleSheet,
+  Text, TextInput, TouchableOpacity,
+  View,
 } from 'react-native';
 import { useAuth } from '../hooks/useAuth';
 

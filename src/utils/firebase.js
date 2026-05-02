@@ -9,9 +9,9 @@
 //  aşağıdaki firebaseConfig objesine yapıştır.
 // ─────────────────────────────────────────────────────────────
 
-import { initializeApp, getApps } from 'firebase/app';
-import { getAuth }                from 'firebase/auth';
-import { getFirestore }           from 'firebase/firestore';
+import { getApps, initializeApp } from 'firebase/app';
+import { getAuth } from 'firebase/auth';
+import { getFirestore } from 'firebase/firestore';
 
 // ▸ Firebase Console → Project Settings → Your Apps → Config
 //   https://console.firebase.google.com
