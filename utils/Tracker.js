@@ -1,3 +1,4 @@
+
 // ─────────────────────────────────────────────────────────────
 //  Tracker.js
 //  Karbon hesaplama motoru + uygulama state yönetimi
@@ -35,7 +36,7 @@ export const GOALS = {
 
 // ── Karbon Hesaplama Fonksiyonları ───────────────────────────
 
-/**
+/**  
  * Seçili ulaşım modunda kat edilen emisyonu hesaplar
  * @param {number} distanceKm
  * @param {string} mode  - 'walking' | 'cycling' | 'bus' | 'car'
