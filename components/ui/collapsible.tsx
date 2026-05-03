@@ -1,11 +1,13 @@
 import { PropsWithChildren, useState } from 'react';
 import { StyleSheet, TouchableOpacity } from 'react-native';
+// @ işaretlerini siliyoruz ve dosya derinliğine göre nokta ekliyoruz
 
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { IconSymbol } from '@/components/ui/icon-symbol';
-import { Colors } from '@/constants/theme';
-import { useColorScheme } from '@/hooks/use-color-scheme';
+import { Colors } from '../../constants/theme';
+import { ThemedText } from '../themed-text'; // Bir üst klasöre (components) çık
+import { ThemedView } from '../themed-view'; // Bir üst klasöre (components) çık
+import { IconSymbol } from './icon-symbol'; // Aynı klasörde olduğu için ./
+
+import { useColorScheme } from 'react-native'; // useColorScheme hatasını çözer
 
 export function Collapsible({ children, title }: PropsWithChildren & { title: string }) {
   const [isOpen, setIsOpen] = useState(false);
