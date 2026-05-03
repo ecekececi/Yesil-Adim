@@ -1,4 +1,9 @@
 # 🌱 Yeşil Adım
+Sunum linki
+https://docs.google.com/presentation/d/1_-Hb2y5wz74Qk83Nz6SBwBi72yMwi_7F/edit?usp=sharing&ouid=112199588649649525364&rtpof=true&sd=true
+
+demo linki
+https://drive.google.com/file/d/1Mpz5w0xWDtTWS352FRRvQmEumvyCi8Ax/view?usp=sharing
 
 > Her adım dünyayı değiştirir.
 
