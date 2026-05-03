@@ -9,8 +9,8 @@ import Animated, {
 
 // @ işaretlerini silip yerine ./ (bu klasörde) veya ../ (üst klasörde) koyuyoruz:
 
-import { useColorScheme } from '../hooks/use-color-scheme'; // Bir üst klasöre çıkıp hooks'a gir
-import { useThemeColor } from '../hooks/use-theme-color'; // Bir üst klasöre çıkıp hooks'a gir
+import { useColorScheme } from '../src/hooks/use-color-scheme';
+import { useThemeColor } from '../src/hooks/use-theme-color';
 import { ThemedView } from './themed-view'; // Aynı klasörde olduğu için ./
 const HEADER_HEIGHT = 250;
 

@@ -7,6 +7,7 @@ import {
   SafeAreaView, // Sığdırma için eklendi
   StatusBar // Sığdırma için eklendi
   ,
+
   StyleSheet,
   Text,
   View
@@ -14,7 +15,7 @@ import {
 
 // Diğer importlar...
 import { useAuth } from '../hooks/useAuth';
-import { getLeaderboard, getMonthlyWinner } from '../utils/database';
+import { getLeaderboard, getMonthlyWinner } from '../../utils/database';
 
 const C = {
   bg:      '#F0F4F8',

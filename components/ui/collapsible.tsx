@@ -2,7 +2,7 @@ import { PropsWithChildren, useState } from 'react';
 import { StyleSheet, TouchableOpacity } from 'react-native';
 // @ işaretlerini siliyoruz ve dosya derinliğine göre nokta ekliyoruz
 
-import { Colors } from '../../../constants/theme';
+import { Colors } from '../../constants/theme';
 import { ThemedText } from '../themed-text'; // Bir üst klasöre (components) çık
 import { ThemedView } from '../themed-view'; // Bir üst klasöre (components) çık
 import { IconSymbol } from './icon-symbol'; // Aynı klasörde olduğu için ./

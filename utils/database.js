@@ -22,9 +22,39 @@ import {
   serverTimestamp,
   setDoc, updateDoc
 } from 'firebase/firestore';
-import { db } from '../config/firebase';
+import { db } from '../src/config/firebase';
 
 // ── Kullanıcı profili ─────────────────────────────────────────
+import { auth } from './firebase.js'; // Kendi dosyanı import ediyorsun
+
+// Kullanıcı her puan kazandığında bunu çağıracağız
+export const puanEkle = async (eklenecekPuan) => {
+  try {
+    const user = auth.currentUser;
+    if (!user) return console.log("Giriş yapmış kullanıcı yok!");
+
+    const userRef = doc(db, "users", user.uid);
+    
+    // Doküman var mı kontrol et (İlk kez puan alıyorsa döküman yaratır)
+    const docSnap = await getDoc(userRef);
+    
+    if (docSnap.exists()) {
+      await updateDoc(userRef, {
+        puan: increment(eklenecekPuan)
+      });
+    } else {
+      // Yeni kullanıcı için ilk kayıt
+      await setDoc(userRef, {
+        name: user.displayName || "İsimsiz Kullanıcı",
+        puan: eklenecekPuan,
+        co2_tasarruf: 0
+      });
+    }
+    console.log("Puan güncellendi!");
+  } catch (error) {
+    console.error("Hata:", error);
+  }
+};
 
 export async function createUserProfile(uid, displayName, email) {
   const ref = doc(db, 'users', uid);
@@ -88,7 +118,50 @@ export async function saveSession(uid, session) {
 
   // 5) Aylık kazanan kontrolü
   await checkMonthlyWinner(uid);
-}
+}/*
+export async function saveSession(uid, session) {
+  // 1) Oturumu alt koleksiyona ekle
+  await addDoc(collection(db, 'users', uid, 'sessions'), {
+    ...session,
+    createdAt: serverTimestamp(),
+  });
+
+  // 2) Kullanıcı toplamlarını güncelle
+  await updateDoc(doc(db, 'users', uid), {
+    totalScore:      increment(session.score),
+    totalCO2Saved:   increment(session.co2Saved),
+    totalDistanceKm: increment(session.distanceKm),
+    totalSessions:   increment(1),
+    lastActiveDate:  new Date().toISOString().slice(0, 10),
+  });
+
+  // 3) Leaderboard — doküman yoksa setDoc, varsa updateDoc
+  const lbRef = doc(db, 'leaderboard', uid);
+  const lbSnap = await getDoc(lbRef);
+  
+  if (!lbSnap.exists()) {
+    // Doküman hiç oluşturulmamış, sıfırdan yaz
+    const userSnap = await getDoc(doc(db, 'users', uid));
+    const userData = userSnap.data();
+    await setDoc(lbRef, {
+      uid,
+      displayName:   userData?.displayName || 'Kullanıcı',
+      totalScore:    session.score,
+      totalCO2Saved: session.co2Saved,
+      updatedAt:     serverTimestamp(),
+    });
+  } else {
+    await updateDoc(lbRef, {
+      totalScore:    increment(session.score),
+      totalCO2Saved: increment(session.co2Saved),
+      updatedAt:     serverTimestamp(),
+    });
+  }
+
+  // 4) Günlük özet ve aylık kazanan
+  await saveDailySummary(uid, session);
+  await checkMonthlyWinner(uid);
+}*/
 
 // ── Günlük özet ───────────────────────────────────────────────
 

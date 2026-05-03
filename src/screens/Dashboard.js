@@ -1,81 +1,96 @@
-// ─────────────────────────────────────────────────────────────
-//  src/screens/Dashboard.js  — Hook Sırası Düzeltilmiş Versiyon
-// ─────────────────────────────────────────────────────────────
 
-import { useCallback, useState } from 'react';
+
+// components/Dashboard.js
+// Ana ekran bileşeni — utils/LocationService + utils/Tracker ile çalışır
+// route-planner.tsx sayfasına router.push ile yönlendirme yapar
+
+import { useRouter } from "expo-router";
+import { useState } from "react";
 import {
-  ActivityIndicator,
-  Modal, Pressable, SafeAreaView,
+  Modal,
+  Pressable,
+  SafeAreaView,
   ScrollView,
   StatusBar,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
-} from 'react-native';
+} from "react-native";
 
-import PedometerCard from '../components/PedometerCard';
-import { useLocationTracking } from '../utils/LocationService';
+import { useLocationTracking } from "../../utils/LocationService";
 import {
-  BADGE_DEFINITIONS,
   GOALS,
   MODE_CONFIG,
   formatDistance,
-  useCarbon
-} from '../utils/Tracker';
+  useCarbon,
+} from "../../utils/Tracker";
 
+
+import { auth } from "../../src/config/firebase"; // YENİ — kendi firebase dosyanın yoluna göre ayarla
+import { saveSession } from "../../utils/database"; // YENİ
+
+
+// ── Renk Paleti ──────────────────────────────────────────────
 const C = {
-  bg: '#F0F4F8', white: '#FFFFFF', primary: '#2979FF',
-  green: '#00C853', red: '#F44336', orange: '#FF9800',
-  blue: '#2196F3', textDark: '#1A237E', textGray: '#546E7A',
-  textLight: '#90A4AE', border: '#E0E7EF',
+  bg:        "#F0F4F8",
+  white:     "#FFFFFF",
+  primary:   "#2979FF",
+  green:     "#00C853",
+  greenLight:"#E8F5E9",
+  red:       "#F44336",
+  orange:    "#FF9800",
+  blue:      "#2196F3",
+  textDark:  "#1A237E",
+  textGray:  "#546E7A",
+  textLight: "#90A4AE",
+  border:    "#E0E7EF",
 };
 
-// --- Küçük Yardımcı Bileşenler ---
+// ── Küçük yardımcı bileşenler ────────────────────────────────
 
 function StatCard({ label, value, unit, color = C.textDark }) {
   return (
-    <View style={s.statCard}>
-      <Text style={[s.statValue, { color }]}>{value}</Text>
-      {unit && <Text style={s.statUnit}>{unit}</Text>}
-      <Text style={s.statLabel}>{label}</Text>
+    <View style={styles.statCard}>
+      <Text style={[styles.statValue, { color }]}>{value}</Text>
+      {unit && <Text style={styles.statUnit}>{unit}</Text>}
+      <Text style={styles.statLabel}>{label}</Text>
     </View>
   );
 }
 
 function ModeButton({ modeKey, selectedMode, onSelect }) {
-  const cfg = MODE_CONFIG[modeKey];
+  const cfg    = MODE_CONFIG[modeKey];
   const active = selectedMode === modeKey;
   return (
     <TouchableOpacity
-      style={[s.modeBtn, active && { backgroundColor: cfg.color + '20', borderColor: cfg.color }]}
-      onPress={() => onSelect(modeKey)} activeOpacity={0.75}
+      style={[styles.modeBtn, active && { backgroundColor: cfg.color + "20", borderColor: cfg.color }]}
+      onPress={() => onSelect(modeKey)}
+      activeOpacity={0.75}
     >
-      <Text style={s.modeEmoji}>{cfg.emoji}</Text>
-      <Text style={[s.modeBtnLabel, active && { color: cfg.color }]}>{cfg.label}</Text>
+      <Text style={styles.modeEmoji}>{cfg.emoji}</Text>
+      <Text style={[styles.modeBtnLabel, active && { color: cfg.color }]}>{cfg.label}</Text>
     </TouchableOpacity>
   );
 }
 
 function ProgressBar({ progress, color = C.primary }) {
   return (
-    <View style={s.progressTrack}>
-      <View style={[s.progressFill, { width: `${Math.min(100, progress * 100)}%`, backgroundColor: color }]} />
+    <View style={styles.progressTrack}>
+      <View style={[styles.progressFill, { width: `${Math.min(100, progress * 100)}%`, backgroundColor: color }]} />
     </View>
   );
 }
 
-function BadgePopup({ badge, onClose }) {
-  if (!badge) return null;
+function BadgeModal({ visible, title, message, onClose }) {
   return (
-    <Modal transparent animationType="fade" visible={!!badge}>
-      <View style={s.modalOverlay}>
-        <View style={[s.modalCard, { borderTopWidth: 4, borderTopColor: badge.color }]}>
-          <Text style={s.modalEmoji}>{badge.title.split(' ')[0]}</Text>
-          <Text style={s.modalTitle}>{badge.title}</Text>
-          <Text style={s.modalMessage}>{badge.description}</Text>
-          <Pressable style={[s.modalBtn, { backgroundColor: badge.color }]} onPress={onClose}>
-            <Text style={s.modalBtnText}>Harika! 🎉</Text>
+    <Modal transparent animationType="fade" visible={visible}>
+      <View style={styles.modalOverlay}>
+        <View style={styles.modalCard}>
+          <Text style={styles.modalTitle}>{title}</Text>
+          <Text style={styles.modalMessage}>{message}</Text>
+          <Pressable style={styles.modalBtn} onPress={onClose}>
+            <Text style={styles.modalBtnText}>Harika! 🎉</Text>
           </Pressable>
         </View>
       </View>
@@ -83,303 +98,281 @@ function BadgePopup({ badge, onClose }) {
   );
 }
 
-// --- ANA EKRAN FONKSİYONU ---
-
+// ── Ana Bileşen ───────────────────────────────────────────────
 export default function Dashboard() {
+  const router = useRouter();
 
-  // ✅ KURAL: Tüm hook'lar koşulsuz olarak en üstte çağrılmalı
-  // ✅ Hiçbir hook, erken return'den SONRA çağrılmamalı
+  const [selectedMode,  setSelectedMode]  = useState("walking");
+  const [heroDismissed, setHeroDismissed] = useState(false);
+  const [treeDismissed, setTreeDismissed] = useState(false);
 
-  const { user, profile, logout, refreshProfile } = useAuth();
-
-  const [selectedMode, setSelectedMode] = useState('walking');
-  const [pedometerDistKm, setPedometerDistKm] = useState(0);
-
+  // GPS takibi — utils/LocationService.js
   const {
     isTracking,
-    totalDistanceKm: gpsDistKm,
+    totalDistanceKm,
     currentSpeedKmh,
     startTracking,
     stopTracking,
     resetTracking,
   } = useLocationTracking();
 
-  const effectiveDistKm =
-    selectedMode === 'walking' && pedometerDistKm > 0 ? pedometerDistKm : gpsDistKm;
-
-  // ✅ user?.uid — null olsa bile hata vermez
+  // Karbon hesaplama — utils/Tracker.js
   const {
-    blockedEmissionG, carEmissionG, savingPercent,
-    todayCO2Saved, weeklyCO2Saved, totalScore,
-    earnedBadges, newBadgePopup, clearBadgePopup,
-    commitSession, isSaving,
-  } = useCarbon(effectiveDistKm, selectedMode, user?.uid);
+    blockedEmissionG,
+    carEmissionG,
+    currentEmissionG,
+    savingPercent,
+    todayPoints,
+    weeklyPoints,
+    showHeroBadge,
+    showTreeBadge,
+    commitSession,
+  } = useCarbon(totalDistanceKm, selectedMode);
 
-  const dailyProgress  = Math.min(1, todayCO2Saved  / GOALS.dailyCarbonSavedG);
-  const weeklyProgress = Math.min(1, weeklyCO2Saved / GOALS.weeklyCarbonSavedG);
+  const dailyGoalProgress  = Math.min(1, blockedEmissionG / GOALS.dailyCarbonSavedG);
+  const weeklyGoalProgress = Math.min(1, weeklyPoints / GOALS.weeklyPointsForTree);
 
-  const handleToggle = async () => {
+  /*const handleToggle = async () => {
     if (isTracking) {
       stopTracking();
-      await commitSession(effectiveDistKm, selectedMode, Math.round(effectiveDistKm * 1312));
-      await refreshProfile();
-      setPedometerDistKm(0);
+      await commitSession();
     } else {
+      setHeroDismissed(false);
+      setTreeDismissed(false);
       await startTracking();
     }
-  };
+  };*/
+ const handleToggle = async () => {
+  if (isTracking) {
+    stopTracking();
+    await commitSession();
 
-  const handleStepUpdate = useCallback(({ distanceKm }) => {
-    setPedometerDistKm(distanceKm);
-  }, []);
+    const uid = auth.currentUser?.uid;
+    if (uid && blockedEmissionG > 0) {
+      await saveSession(uid, {
+        score:      todayPoints,
+        co2Saved:   blockedEmissionG,
+        distanceKm: totalDistanceKm,
+        mode:       selectedMode,
+      });
+    }
 
-  // ✅ Erken return — tüm hook'lardan SONRA
-  if (!user) {
-    return (
-      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: C.bg }}>
-        <ActivityIndicator size="large" color={C.primary} />
-        <Text style={{ marginTop: 10, color: C.textGray }}>Oturum kontrol ediliyor...</Text>
-      </View>
-    );
+  } else {
+    setHeroDismissed(false);
+    setTreeDismissed(false);
+    await startTracking();
   }
+};
+
+  const modeCfg = MODE_CONFIG[selectedMode];
 
   return (
-    <SafeAreaView style={s.safe}>
+    <SafeAreaView style={styles.safe}>
       <StatusBar barStyle="dark-content" backgroundColor={C.bg} />
+      <ScrollView style={styles.container} contentContainerStyle={styles.content}>
 
-      <View style={s.topBar}>
-        <View>
-          <Text style={s.greeting}>
-            Merhaba, {profile?.displayName?.split(' ')[0] || 'Gezgin'} 👋
-          </Text>
-          <Text style={s.totalScore}>
-            Toplam: {(totalScore).toLocaleString('tr-TR')} puan
-          </Text>
-        </View>
-        <TouchableOpacity onPress={logout} style={s.logoutBtn}>
-          <Text style={s.logoutText}>Çıkış</Text>
-        </TouchableOpacity>
-      </View>
+        {/* ── Başlık ─────────────────────────────────────── */}
+        <Text style={styles.screenTitle}>GÜNLÜK ÖZET</Text>
 
-      <ScrollView style={s.scroll} contentContainerStyle={s.content}>
-
-        <View style={s.topCard}>
+        {/* ── Üst İstatistik Kartı ───────────────────────── */}
+        <View style={styles.topCard}>
           <StatCard
             label="Adım"
-            value={Math.round(effectiveDistKm * 1312).toLocaleString('tr-TR')}
+            value={Math.round(totalDistanceKm * 1333).toLocaleString("tr-TR")}
             color={C.blue}
           />
-          <View style={s.divider} />
-          <StatCard
-            label="Engellenen Karbon"
-            value={blockedEmissionG}
-            unit="g CO₂"
-            color={C.green}
-          />
-          <View style={s.divider} />
-          <StatCard
-            label="Mesafe"
-            value={formatDistance(effectiveDistKm)}
-            color={C.green}
-          />
+          <View style={styles.divider} />
+          <StatCard label="Engellenen Karbon" value={blockedEmissionG} unit="g CO₂" color={C.green} />
+          <View style={styles.divider} />
+          <StatCard label="Mesafe" value={formatDistance(totalDistanceKm)} color={C.green} />
         </View>
 
-        <PedometerCard
-          isWalking={isTracking && selectedMode === 'walking'}
-          userWeightKg={70}
-          dailyGoal={GOALS.dailySteps}
-          onStepUpdate={handleStepUpdate}
-        />
-
-        <View style={s.sectionCard}>
-          <View style={s.goalHeader}>
-            <Text style={s.sectionLabel}>GÜNLÜK HEDEF</Text>
-            <Text style={[s.goalPct, dailyProgress >= 1 && { color: C.green }]}>
-              {Math.round(todayCO2Saved)}g / {GOALS.dailyCarbonSavedG}g
-              {dailyProgress >= 1 ? ' ✓' : ''}
-            </Text>
-          </View>
-          <ProgressBar progress={dailyProgress} color={C.green} />
-          {dailyProgress >= 1 && (
-            <Text style={s.goalReached}>🌿 Günlük hedef tamamlandı!</Text>
-          )}
-        </View>
-
-        <View style={s.sectionCard}>
-          <View style={s.goalHeader}>
-            <Text style={s.sectionLabel}>HAFTALIK HEDEF</Text>
-            <Text style={[s.goalPct, weeklyProgress >= 1 && { color: C.orange }]}>
-              {Math.round(weeklyCO2Saved)}g / {GOALS.weeklyCarbonSavedG}g
-              {weeklyProgress >= 1 ? ' ✓' : ''}
-            </Text>
-          </View>
-          <ProgressBar progress={weeklyProgress} color={C.orange} />
-          {weeklyProgress >= 1 && (
-            <Text style={[s.goalReached, { color: C.orange }]}>
-              ⚡ Haftalık hedef tamamlandı!
-            </Text>
-          )}
-        </View>
-
-        <View style={s.carbonCard}>
-          <Text style={s.cardTitle}>🌿 Karbon Analizi</Text>
-          <View style={s.carbonRow}>
-            <View>
-              <Text style={s.carbonBig}>{blockedEmissionG}g</Text>
-              <Text style={s.carbonSub}>Engellenen Salınım</Text>
+        {/* ── Karbon Karşılaştırma Kartı ─────────────────── */}
+        <View style={styles.carbonCard}>
+          <Text style={styles.cardTitle}>🌿 Karbon Analizi</Text>
+          <View style={styles.carbonRow}>
+            <View style={styles.carbonItem}>
+              <Text style={styles.carbonBig}>{blockedEmissionG}g</Text>
+              <Text style={styles.carbonSub}>Engellenen Salınım</Text>
             </View>
-            <View style={{ alignItems: 'flex-end' }}>
-              <Text style={[s.carbonBig, { color: C.red }]}>{carEmissionG}g</Text>
-              <Text style={s.carbonSub}>Olası Otomobil Salınımı</Text>
+            <View style={[styles.carbonItem, { alignItems: "flex-end" }]}>
+              <Text style={[styles.carbonBig, { color: C.red }]}>{carEmissionG}g</Text>
+              <Text style={styles.carbonSub}>Olası Otomobil Salınımı</Text>
             </View>
           </View>
-          <View style={s.savingBadge}>
-            <Text style={s.savingText}>%{savingPercent} Tasarruf</Text>
+
+          {currentEmissionG > 0 && (
+            <Text style={styles.currentEmission}>
+              Mevcut ({modeCfg.label}) salınımı: {currentEmissionG}g CO₂
+            </Text>
+          )}
+
+          <View style={styles.savingBadge}>
+            <Text style={styles.savingText}>%{savingPercent} Tasarruf</Text>
           </View>
-          <View style={s.table}>
-            {[{ mode: 'walking', rate: 0 }, { mode: 'bus', rate: 40 }, { mode: 'car', rate: 150 }]
-              .map(({ mode, rate }) => {
-                const em  = Math.round(effectiveDistKm * rate);
-                const pct = Math.round(((150 - rate) / 150) * 100);
-                const cfg = MODE_CONFIG[mode];
-                return (
-                  <View key={mode} style={s.tableRow}>
-                    <Text style={s.tableMode}>{cfg.emoji} {cfg.label}</Text>
-                    <Text style={[s.tableEm, { color: cfg.color }]}>{em}g</Text>
-                    <Text style={s.tablePct}>%{pct} Tasarruf</Text>
-                  </View>
-                );
-              })}
+
+          {/* Karbon kıyaslama tablosu */}
+          <View style={styles.table}>
+            {[
+              { mode: "walking", dist: totalDistanceKm },
+              { mode: "bus",     dist: totalDistanceKm },
+              { mode: "car",     dist: totalDistanceKm },
+            ].map((row) => {
+              const em  = Math.round((row.dist || 1) * ({ walking: 0, bus: 40, car: 150 }[row.mode]));
+              const pct = row.mode === "car" ? 0 : Math.round(((150 - { walking: 0, bus: 40 }[row.mode]) / 150) * 100);
+              const cfg = MODE_CONFIG[row.mode];
+              return (
+                <View key={row.mode} style={styles.tableRow}>
+                  <Text style={styles.tableMode}>{cfg.emoji} {cfg.label}</Text>
+                  <Text style={[styles.tableEm, { color: cfg.color }]}>{em}g</Text>
+                  <Text style={styles.tablePct}>%{pct} Tasarruf</Text>
+                </View>
+              );
+            })}
           </View>
         </View>
 
-        <Text style={[s.sectionLabel, { marginBottom: 8 }]}>AKTİVİTE MODU SEÇİN</Text>
-        <View style={s.modeGrid}>
-          {(['walking', 'cycling', 'bus', 'car']).map((m) => (
+        {/* ── Günlük Hedef ───────────────────────────────── */}
+        <View style={styles.sectionCard}>
+          <Text style={styles.sectionLabel}>
+            HEDEF İLERLEMESİ (%{Math.round(dailyGoalProgress * 100)})
+          </Text>
+          <ProgressBar progress={dailyGoalProgress} color={C.green} />
+          <Text style={styles.goalHint}>Günlük hedef: {GOALS.dailyCarbonSavedG}g CO₂ tasarrufu</Text>
+        </View>
+
+        {/* ── Haftalık İlerleme ───────────────────────────── */}
+        <View style={styles.sectionCard}>
+          <Text style={styles.sectionLabel}>
+            HAFTALIK PUAN — {weeklyPoints} / {GOALS.weeklyPointsForTree}
+          </Text>
+          <ProgressBar progress={weeklyGoalProgress} color={C.orange} />
+          <Text style={styles.goalHint}>
+            🌳 Fidan hedefine {Math.max(0, GOALS.weeklyPointsForTree - weeklyPoints)} puan kaldı
+          </Text>
+        </View>
+
+        {/* ── Ulaşım Modu Seçimi ──────────────────────────── */}
+        <Text style={[styles.sectionLabel, { marginBottom: 8 }]}>AKTİVİTE MODU SEÇİN</Text>
+        <View style={styles.modeGrid}>
+          {(["walking", "cycling", "bus", "car"]).map((m) => (
             <ModeButton key={m} modeKey={m} selectedMode={selectedMode} onSelect={setSelectedMode} />
           ))}
         </View>
 
+        {/* GPS hız göstergesi */}
         {isTracking && (
-          <View style={s.speedRow}>
-            <Text style={s.speedText}>
-              📍 GPS hızı: {currentSpeedKmh.toFixed(1)} km/s
-              {selectedMode === 'walking' ? '  ·  Mesafe: Pedometre' : '  ·  Mesafe: GPS'}
+          <View style={styles.speedRow}>
+            <Text style={styles.speedText}>
+              📍 Anlık hız: {(currentSpeedKmh ?? 0).toFixed(1)} km/s
             </Text>
           </View>
         )}
 
-        <Text style={[s.sectionLabel, { marginTop: 20, marginBottom: 8 }]}>ROZETLER</Text>
-        <View style={s.badgeGrid}>
-          {BADGE_DEFINITIONS.map((def) => {
-            const earned = earnedBadges.includes(def.id);
-            return (
-              <View
-                key={def.id}
-                style={[
-                  s.badgePill,
-                  earned
-                    ? { borderColor: def.color, backgroundColor: def.color + '18' }
-                    : { borderColor: C.border, opacity: 0.45 },
-                ]}
-              >
-                <Text style={s.badgePillText}>{def.title}</Text>
-              </View>
-            );
-          })}
+        {/* ── Aksiyon Butonları ───────────────────────────── */}
+        <View style={styles.actionButtonsRow}>
+          {/* Başlat / Durdur */}
+          <TouchableOpacity
+            style={[styles.actionBtn, isTracking ? { backgroundColor: C.red } : { backgroundColor: C.primary }]}
+            onPress={handleToggle}
+            activeOpacity={0.85}
+          >
+            <Text style={styles.actionBtnText}>
+              {isTracking ? "⏹ DURDUR" : "▶ BAŞLAT"}
+            </Text>
+          </TouchableOpacity>
+
+          {/* Rota Planlayıcı → app/route-planner.tsx */}
+          <TouchableOpacity
+            style={[styles.actionBtn, { backgroundColor: C.green }]}
+            onPress={() => router.push("/route-planner")}
+            activeOpacity={0.85}
+          >
+            <Text style={styles.actionBtnText}>📍 YENİ ROTA</Text>
+          </TouchableOpacity>
         </View>
 
-        <TouchableOpacity
-          style={[s.startBtn, isTracking && { backgroundColor: C.red }]}
-          onPress={handleToggle}
-          disabled={isSaving}
-          activeOpacity={0.85}
-        >
-          {isSaving
-            ? <ActivityIndicator color="#fff" />
-            : <Text style={s.startBtnText}>
-                {isTracking ? '⏹ AKTİVİTEYİ DURDUR' : '▶ AKTİVİTEYİ BAŞLAT'}
-              </Text>
-          }
-        </TouchableOpacity>
-
-        {!isTracking && effectiveDistKm > 0 && (
-          <TouchableOpacity
-            style={s.resetBtn}
-            onPress={() => { resetTracking(); setPedometerDistKm(0); }}
-          >
-            <Text style={s.resetBtnText}>Sıfırla</Text>
+        {/* Sıfırla */}
+        {!isTracking && totalDistanceKm > 0 && (
+          <TouchableOpacity style={styles.resetBtn} onPress={resetTracking}>
+            <Text style={styles.resetBtnText}>Sıfırla</Text>
           </TouchableOpacity>
         )}
 
       </ScrollView>
 
-      <BadgePopup badge={newBadgePopup} onClose={clearBadgePopup} />
+      {/* ── Rozet Modalleri ─────────────────────────────── */}
+      <BadgeModal
+        visible={showHeroBadge && !heroDismissed}
+        title="🌿 Yeşil Kahraman!"
+        message={`Bugün ${blockedEmissionG}g CO₂ tasarrufu yaparak günlük hedefini geçtin!`}
+        onClose={() => setHeroDismissed(true)}
+      />
+      <BadgeModal
+        visible={showTreeBadge && !treeDismissed}
+        title="🌳 Tebrikler!"
+        message="Bu haftaki performansınızla adınıza bir fidan dikildi!"
+        onClose={() => setTreeDismissed(true)}
+      />
     </SafeAreaView>
   );
 }
 
-const s = StyleSheet.create({
-  safe:   { flex: 1, backgroundColor: C.bg },
-  scroll: { flex: 1 },
-  content:{ padding: 16, paddingBottom: 40 },
+// ── Stiller ──────────────────────────────────────────────────
+const styles = StyleSheet.create({
+  safe:    { flex: 1, backgroundColor: "#F0F4F8" },
+  container:{ flex: 1 },
+  content: { padding: 16, paddingBottom: 40 },
 
-  topBar:      { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12, backgroundColor: C.white, borderBottomWidth: 1, borderBottomColor: C.border },
-  greeting:    { fontSize: 15, fontWeight: '700', color: C.textDark },
-  totalScore:  { fontSize: 12, color: C.textGray, marginTop: 2 },
-  logoutBtn:   { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20, borderWidth: 1, borderColor: C.border },
-  logoutText:  { fontSize: 12, color: C.textGray },
+  screenTitle: { fontSize: 12, fontWeight: "700", letterSpacing: 2, color: "#90A4AE", marginBottom: 12 },
 
-  topCard:   { backgroundColor: C.white, borderRadius: 16, padding: 20, flexDirection: 'row', marginBottom: 16, shadowColor: '#000', shadowOpacity: 0.06, shadowRadius: 10, elevation: 4 },
-  statCard:  { flex: 1, alignItems: 'center' },
-  statValue: { fontSize: 24, fontWeight: '700' },
-  statUnit:  { fontSize: 11, color: C.textLight, marginTop: 1 },
-  statLabel: { fontSize: 10, color: C.textLight, marginTop: 4, textAlign: 'center' },
-  divider:   { width: 1, backgroundColor: C.border, marginHorizontal: 4 },
+  topCard:   { backgroundColor: "#fff", borderRadius: 16, padding: 20, flexDirection: "row", marginBottom: 16, shadowColor: "#000", shadowOpacity: 0.06, shadowRadius: 10, elevation: 4 },
+  statCard:  { flex: 1, alignItems: "center" },
+  statValue: { fontSize: 26, fontWeight: "700" },
+  statUnit:  { fontSize: 12, color: "#78909C", marginTop: 1 },
+  statLabel: { fontSize: 11, color: "#90A4AE", marginTop: 4, textAlign: "center" },
+  divider:   { width: 1, backgroundColor: "#E0E7EF", marginHorizontal: 4 },
 
-  sectionCard: { backgroundColor: C.white, borderRadius: 14, padding: 14, marginBottom: 12, shadowColor: '#000', shadowOpacity: 0.04, shadowRadius: 6, elevation: 2 },
-  sectionLabel:{ fontSize: 10, fontWeight: '700', letterSpacing: 1.5, color: C.textLight, marginBottom: 6 },
-  goalHeader:  { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 },
-  goalPct:     { fontSize: 12, fontWeight: '600', color: C.textGray },
-  goalReached: { fontSize: 12, color: C.green, fontWeight: '700', marginTop: 6 },
-  progressTrack:{ height: 8, backgroundColor: C.bg, borderRadius: 99, overflow: 'hidden' },
+  carbonCard:      { backgroundColor: "#fff", borderRadius: 16, padding: 16, marginBottom: 16, shadowColor: "#000", shadowOpacity: 0.06, shadowRadius: 10, elevation: 4 },
+  cardTitle:       { fontSize: 14, fontWeight: "700", color: "#1A237E", marginBottom: 12 },
+  carbonRow:       { flexDirection: "row", justifyContent: "space-between", marginBottom: 8 },
+  carbonItem:      { flex: 1 },
+  carbonBig:       { fontSize: 22, fontWeight: "700", color: "#00C853" },
+  carbonSub:       { fontSize: 11, color: "#90A4AE", marginTop: 2 },
+  currentEmission: { fontSize: 12, color: "#78909C", marginBottom: 8 },
+  savingBadge:     { backgroundColor: "#E8F5E9", borderRadius: 20, alignSelf: "flex-start", paddingHorizontal: 12, paddingVertical: 4, marginBottom: 12 },
+  savingText:      { fontSize: 13, fontWeight: "700", color: "#00C853" },
+  table:           { borderTopWidth: 1, borderColor: "#E0E7EF", paddingTop: 8 },
+  tableRow:        { flexDirection: "row", alignItems: "center", paddingVertical: 6 },
+  tableMode:       { flex: 1, fontSize: 13, color: "#37474F" },
+  tableEm:         { fontSize: 13, fontWeight: "700", width: 60, textAlign: "right" },
+  tablePct:        { fontSize: 12, color: "#90A4AE", width: 90, textAlign: "right" },
+
+  sectionCard:  { backgroundColor: "#fff", borderRadius: 14, padding: 14, marginBottom: 12, shadowColor: "#000", shadowOpacity: 0.04, shadowRadius: 6, elevation: 2 },
+  sectionLabel: { fontSize: 11, fontWeight: "700", letterSpacing: 1.5, color: "#90A4AE", marginBottom: 8 },
+  goalHint:     { fontSize: 11, color: "#90A4AE", marginTop: 6 },
+  progressTrack:{ height: 8, backgroundColor: "#E0E7EF", borderRadius: 99, overflow: "hidden" },
   progressFill: { height: 8, borderRadius: 99 },
 
-  carbonCard:  { backgroundColor: C.white, borderRadius: 16, padding: 16, marginBottom: 16, shadowColor: '#000', shadowOpacity: 0.06, shadowRadius: 10, elevation: 4 },
-  cardTitle:   { fontSize: 14, fontWeight: '700', color: C.textDark, marginBottom: 12 },
-  carbonRow:   { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 },
-  carbonBig:   { fontSize: 22, fontWeight: '700', color: C.green },
-  carbonSub:   { fontSize: 11, color: C.textLight, marginTop: 2 },
-  savingBadge: { backgroundColor: '#E8F5E9', borderRadius: 20, alignSelf: 'flex-start', paddingHorizontal: 12, paddingVertical: 4, marginBottom: 12 },
-  savingText:  { fontSize: 13, fontWeight: '700', color: C.green },
-  table:       { borderTopWidth: 1, borderColor: C.border, paddingTop: 8 },
-  tableRow:    { flexDirection: 'row', alignItems: 'center', paddingVertical: 6 },
-  tableMode:   { flex: 1, fontSize: 13, color: C.textGray },
-  tableEm:     { fontSize: 13, fontWeight: '700', width: 60, textAlign: 'right' },
-  tablePct:    { fontSize: 12, color: C.textLight, width: 90, textAlign: 'right' },
+  modeGrid:     { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 16 },
+  modeBtn:      { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 24, borderWidth: 1.5, borderColor: "#CBD5E1", backgroundColor: "#fff" },
+  modeEmoji:    { fontSize: 16 },
+  modeBtnLabel: { fontSize: 13, fontWeight: "600", color: "#546E7A" },
 
-  modeGrid:    { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 16 },
-  modeBtn:     { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 24, borderWidth: 1.5, borderColor: C.border, backgroundColor: C.white },
-  modeEmoji:   { fontSize: 16 },
-  modeBtnLabel:{ fontSize: 13, fontWeight: '600', color: C.textGray },
+  speedRow: { backgroundColor: "#E3F2FD", borderRadius: 10, padding: 10, marginBottom: 8 },
+  speedText: { fontSize: 13, color: "#1565C0", fontWeight: "600" },
 
-  speedRow:    { backgroundColor: '#E3F2FD', borderRadius: 10, padding: 10, marginBottom: 8 },
-  speedText:   { fontSize: 12, color: '#1565C0', fontWeight: '600' },
+  actionButtonsRow: { flexDirection: "row", justifyContent: "space-between", gap: 12, marginTop: 20, marginBottom: 10 },
+  actionBtn:        { flex: 1, borderRadius: 16, paddingVertical: 16, alignItems: "center", justifyContent: "center", shadowColor: "#000", shadowOpacity: 0.1, shadowRadius: 6, elevation: 3 },
+  actionBtnText:    { color: "#fff", fontSize: 14, fontWeight: "700", letterSpacing: 0.5 },
 
-  badgeGrid:   { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 20 },
-  badgePill:   { borderWidth: 1.5, borderRadius: 20, paddingHorizontal: 10, paddingVertical: 5 },
-  badgePillText:{ fontSize: 12, fontWeight: '600', color: C.textGray },
+  resetBtn:     { alignItems: "center", paddingVertical: 8 },
+  resetBtnText: { color: "#90A4AE", fontSize: 13 },
 
-  startBtn:    { backgroundColor: C.primary, borderRadius: 28, paddingVertical: 16, alignItems: 'center', marginBottom: 10, shadowColor: C.primary, shadowOpacity: 0.3, shadowRadius: 10, elevation: 6 },
-  startBtnText:{ color: '#fff', fontSize: 15, fontWeight: '700', letterSpacing: 1 },
-  resetBtn:    { alignItems: 'center', paddingVertical: 8 },
-  resetBtnText:{ color: C.textLight, fontSize: 13 },
-
-  modalOverlay:{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', alignItems: 'center', padding: 32 },
-  modalCard:   { backgroundColor: C.white, borderRadius: 20, padding: 28, alignItems: 'center', width: '100%' },
-  modalEmoji:  { fontSize: 48, marginBottom: 8 },
-  modalTitle:  { fontSize: 20, fontWeight: '800', color: C.textDark, marginBottom: 8 },
-  modalMessage:{ fontSize: 14, color: C.textGray, textAlign: 'center', lineHeight: 20, marginBottom: 20 },
-  modalBtn:    { borderRadius: 24, paddingHorizontal: 32, paddingVertical: 12 },
-  modalBtnText:{ color: '#fff', fontSize: 15, fontWeight: '700' },
+  modalOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "center", alignItems: "center", padding: 32 },
+  modalCard:    { backgroundColor: "#fff", borderRadius: 20, padding: 28, alignItems: "center", width: "100%" },
+  modalTitle:   { fontSize: 22, fontWeight: "700", color: "#1A237E", marginBottom: 12 },
+  modalMessage: { fontSize: 15, color: "#546E7A", textAlign: "center", lineHeight: 22, marginBottom: 24 },
+  modalBtn:     { backgroundColor: "#00C853", borderRadius: 24, paddingHorizontal: 32, paddingVertical: 12 },
+  modalBtnText: { color: "#fff", fontSize: 15, fontWeight: "700" },
 });

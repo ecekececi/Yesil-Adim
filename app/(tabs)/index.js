@@ -1,30 +1,30 @@
-// ─────────────────────────────────────────────────────────────
-//  App.js  —  AuthProvider her şeyi sarmalıyor
-// ─────────────────────────────────────────────────────────────
-
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-
 import { StatusBar } from 'expo-status-bar';
 import React from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, Text, View } from 'react-native'; // Text buraya eklendi
 
-import Dashboard from 'C:/Users/ece/Yesil-Adim/src/components/Dashboard.js';
-import { AuthProvider, useAuth } from 'C:/Users/ece/Yesil-Adim/src/hooks/useAuth.js';
-import LeaderboardScreen from 'C:/Users/ece/Yesil-Adim/src/screens/LeaderboardScreen.js';
-import LoginScreen from 'C:/Users/ece/Yesil-Adim/src/screens/LoginScreen.js';
+import { AuthProvider, useAuth } from "../../src/hooks/useAuth";
+import Dashboard from "../../src/screens/Dashboard";
+import LeaderboardScreen from "../../src/screens/LeaderboardScreen";
+import LoginScreen from "../../src/screens/LoginScreen";
 
 const Tab = createBottomTabNavigator();
 
-// ▸ Tab navigator — sadece giriş yapılmışsa gösterilir
+// Tab Icon Bileşeni
+function TabIcon({ emoji }) {
+  return <Text style={{ fontSize: 20 }}>{emoji}</Text>;
+}
+
+// Tab Navigator Yapısı
 function AppTabs() {
   return (
     <Tab.Navigator
       screenOptions={{
-        headerShown:          false,
-        tabBarStyle:          { backgroundColor: '#fff', borderTopColor: '#E0E7EF', paddingBottom: 6, height: 60 },
-        tabBarActiveTintColor:   '#00C853',
+        headerShown: false,
+        tabBarStyle: { backgroundColor: '#fff', borderTopColor: '#E0E7EF', paddingBottom: 6, height: 60 },
+        tabBarActiveTintColor: '#00C853',
         tabBarInactiveTintColor: '#90A4AE',
-        tabBarLabelStyle:     { fontSize: 11, fontWeight: '600' },
+        tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
       }}
     >
       <Tab.Screen
@@ -47,14 +47,9 @@ function AppTabs() {
   );
 }
 
-function TabIcon({ emoji }) {
-  return <Text style={{ fontSize: 20 }}>{emoji}</Text>;
-}
-
-// ▸ Bu bileşen AuthProvider IÇINDE render edildiği için
-//   useAuth() güvenle çağrılabilir
+// Ana Yönlendirici (Giriş kontrolü burada yapılır)
 function RootNavigator() {
-  const { user, loading } = useAuth();   // ← artık null hatası vermez
+  const { user, loading } = useAuth();
 
   if (loading) {
     return (
@@ -71,9 +66,7 @@ function RootNavigator() {
   );
 }
 
-// ▸ AuthProvider en dışta — tüm ağaç sarmalanıyor
-import { Text } from 'react-native';
-
+// ANA EXPORT (Dosyada sadece bir tane export default olmalı)
 export default function App() {
   return (
     <AuthProvider>

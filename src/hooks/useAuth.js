@@ -10,8 +10,8 @@ import {
   updateProfile,
 } from 'firebase/auth';
 import { createContext, useContext, useEffect, useState } from 'react';
+import { createUserProfile, getUserProfile } from '../../utils/database';
 import { auth } from '../config/firebase';
-import { createUserProfile, getUserProfile } from '../utils/database';
 
 const AuthContext = createContext(null);
 
