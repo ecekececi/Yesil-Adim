@@ -135,7 +135,7 @@ export default function RoutePlannerScreen() {
   const router = useRouter();
 
   const [origin,        setOrigin]        = useState("Kütahya Merkez");
-  const [destination,   setDestination]   = useState("KSBÜ Kampüs");
+  const [destination,   setDestination]   = useState("Kütahya Sera AVM");
   const [selectedMode,  setSelectedMode]  = useState("cycling");
   const [selectedTime,  setSelectedTime]  = useState("Şimdi");
 
@@ -204,7 +204,7 @@ export default function RoutePlannerScreen() {
 
       let minutes = 0;
       if (mode.id === "car")                    { minutes = carBase * trafficMultiplier; }
-      else if (mode.speedKmh && dist > 0)       { minutes = (dist / mode.speedKmh) * 60; if (mode.id === "bus") minutes *= Math.max(1, trafficMultiplier * 0.7); }
+      else if (mode.speedKmh && dist > 0)       { minutes = (dist / mode.speedKmh) * 60; if (mode.id === "bus") minutes *= Math.min(1, trafficMultiplier * 0.7); }
 
       let co2Grams = 0;
       if (!isGreen && dist > 0) {
