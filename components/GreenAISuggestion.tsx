@@ -1,11 +1,11 @@
 import React, { useRef, useState } from "react";
 import {
-    ActivityIndicator,
-    Animated,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
+  ActivityIndicator,
+  Animated,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from "react-native";
 import { getGreenSuggestion, RouteInfo } from "../app/services/geminiService";
 
