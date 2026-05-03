@@ -1,50 +1,67 @@
-# Welcome to your Expo app 👋
+# 🌱 Yeşil Adım
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+> Her adım dünyayı değiştirir.
 
-## Get started
+Kullanıcıların günlük ulaşım tercihlerini takip etmelerine, karbon tasarruflarını hesaplamalarına ve sosyal rekabet ile motive olmalarına olanak tanıyan sürdürülebilirlik platformu.
 
-1. Install dependencies
+---
 
-   ```bash
-   npm install
-   ```
+## ✨ Özellikler
 
-2. Start the app
+- 🔐 Firebase Authentication ile güvenli giriş/kayıt
+- 🗺️ Harita üzerinde akıllı rota planlama
+- 🌿 4 ulaşım modu için CO₂ karşılaştırması
+- 🤖 Google Gemini AI ile kişisel yeşil öneri
+- 🏆 leaderboard (Firestore)
+- 📱 Web + iOS + Android (Expo)
 
-   ```bash
-   npx expo start
-   ```
+---
 
-In the output, you'll find options to open the app in a
+## 🛠️ Teknolojiler
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+Expo React Native TypeScript Firebase Auth Cloud Firestore Gemini AI Leaflet.js OpenStreetMap OSRM
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+---
 
-## Get a fresh project
+## 🚀 Kurulum
 
-When you're ready, run:
+bash
+git clone https://github.com/kullanici-adi/yesil-adim.git
+cd yesil-adim
+npm install
 
-```bash
-npm run reset-project
-```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+.env dosyası oluştur:
+env
+EXPO_PUBLIC_GEMINI_API_KEY=gemini_api_key
 
-## Learn more
 
-To learn more about developing your project with Expo, look at the following resources:
+config/firebase.js dosyasına Firebase bilgilerini gir, ardından:
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+bash
+npx expo start --web
 
-## Join the community
 
-Join our community of developers creating universal apps.
+---
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+## 🌿 CO₂ Hesaplama
+
+EEA (Avrupa Çevre Ajansı) emisyon faktörleri kullanılmıştır:
+
+| Mod | CO₂ |
+|-----|-----|
+| 🚗 Araç | 170 g/km |
+| 🚌 Toplu Taşıma | 68 g/km |
+| 🚴 Bisiklet | 0 g/km |
+| 🚶 Yürüyüş | 0 g/km |
+
+---
+
+## 👥 Ekip
+Bahar Erol,Ece Keçeci,Sena Altıntop
+
+---
+
+<div align="center">
+  <strong>🌍 Türkiye'deki her adım fark yaratır</strong>
+</div>
